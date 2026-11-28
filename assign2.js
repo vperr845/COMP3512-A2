@@ -577,3 +577,452 @@ function createProductCardFromTemplate(product) {
    return clone;
 }
 
+/* Single Product View */
+
+// Full size image dialog
+function setupSingleProductEvents() {
+   const spImage = document.querySelector("#spImage");
+   spImage.addEventListener("click", () => {
+      if (!currentProduct) return;
+      const modalImg = document.querySelector("#modalFullImage");
+      const modalTitle = document.querySelector("#modalImageTitle");
+      modalImg.src = spImage.src;
+      modalImg.alt = currentProduct.title;
+      modalTitle.textContent = currentProduct.title;
+      document.querySelector("#imageDialog").showModal();
+   });
+
+   //Add to Cart functionality with product count/variety
+   const spAddBtn = document.querySelector("#spAddToCartBtn");
+   spAddBtn.addEventListener("click", () => {
+      if (!currentProduct) return;
+      const qtyInput = document.querySelector("#spQuantityInput");
+      const qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+      const selectedSize = document.querySelector("#spSizeSelect").value;
+      const selectedColor = document.querySelector("#spColorSelect").value;
+
+      addItemToCart(currentProduct, qty, selectedSize, selectedColor);
+   });
+
+   // Specifications + reviews tabs
+   const tabButtons = document.querySelectorAll(".tab-btn");
+   for (const btn of tabButtons) {
+      btn.addEventListener("click", () => {
+         const targetTabId = btn.dataset.tab;
+         for (const b of tabButtons) {
+            const isActive = b === btn;
+            b.classList.toggle("active", isActive);
+            b.setAttribute("aria-selected", String(isActive));
+         }
+
+         document.querySelector("#specsTab").classList.toggle("hidden", targetTabId !== "specsTab");
+         document.querySelector("#reviewsTab").classList.toggle("hidden", targetTabId !== "reviewsTab");
+      });
+   }
+}
+
+// Fetching details for a product ID
+function openSingleProductView(productId) {
+   showView("singleproduct");
+
+   const loadingEl = document.querySelector("#singleProductLoading");
+   const contentEl = document.querySelector("#singleProductContent");
+   loadingEl.classList.remove("hidden");
+   contentEl.classList.add("hidden");
+
+   fetch(`${SINGLE_PRODUCT_API_URL}${productId}`)
+      .then((response) => {
+         if (response.ok) {
+            return response.json();
+         }
+         return Promise.reject({ status: response.status });
+      })
+      .then((product) => {
+         currentProduct = product;
+         loadingEl.classList.add("hidden");
+         contentEl.classList.remove("hidden");
+         populateSingleProductDetails(product);
+      })
+      .catch(() => {
+         const fallback = allProducts.find((item) => item.id === Number(productId));
+         if (fallback) {
+            currentProduct = fallback;
+            loadingEl.classList.add("hidden");
+            contentEl.classList.remove("hidden");
+            populateSingleProductDetails(fallback); // Cached fallback
+         } else {
+            loadingEl.textContent = "Unable to load product details.";
+         }
+      });
+}
+
+// Fill breadcrumb, image, stock, tags, tabs, and so on
+function populateSingleProductDetails(product) {
+   const breadcrumb = document.querySelector("#productBreadcrumb");
+   breadcrumb.textContent = "";
+
+   const homeLink = document.createElement("button");
+   homeLink.type = "button";
+   homeLink.className = "breadcrumb-link";
+   homeLink.textContent = "Home";
+   homeLink.addEventListener("click", () => showView("home"));
+
+   const sep1 = document.createTextNode(" > ");
+
+   const catLink = document.createElement("button");
+   catLink.type = "button";
+   catLink.className = "breadcrumb-link";
+   catLink.textContent = formatCategoryLabel(product.category);
+   catLink.addEventListener("click", () => {
+      resetAllFilters();
+      filterState.categories.add(product.category);
+      syncFilterControlsUI();
+      applyFiltersAndRenderBrowse();
+      showView("browse");
+   });
+
+   const sep2 = document.createTextNode(` > ${product.title}`);
+
+   breadcrumb.appendChild(homeLink);
+   breadcrumb.appendChild(sep1);
+   breadcrumb.appendChild(catLink);
+   breadcrumb.appendChild(sep2);
+
+   const mainImg = document.querySelector("#spImage");
+   const firstImg = Array.isArray(product.images) && product.images.length > 0
+      ? product.images[0]
+      : product.thumbnail;
+   mainImg.src = firstImg; // First full-res image in product.images is used when possible
+   mainImg.alt = product.title;
+
+   const stockBadge = document.querySelector("#spStockBadge");
+   const inStock = Number(product.stock) > 0;
+   stockBadge.textContent = inStock ? `In Stock (${product.stock} available)` : "Out of Stock";
+   stockBadge.classList.toggle("out-of-stock", !inStock);
+
+   document.querySelector("#spSku").textContent = `SKU: ${product.sku || `PRD-${product.id}`}`;
+   document.querySelector("#spTitle").textContent = product.title;
+   document.querySelector("#spRating").textContent = `${buildStarString(product.rating)} (${Number(product.rating).toFixed(1)} / 5)`;
+   document.querySelector("#spPrice").textContent = formatCurrency(product.price);
+   document.querySelector("#spDescription").textContent = product.description;
+   document.querySelector("#spMaterial").textContent = product.brand || formatCategoryLabel(product.category);
+   document.querySelector("#spQuantityInput").value = 1;
+
+   // Tag pills
+   const tagsContainer = document.querySelector("#spTags");
+   tagsContainer.textContent = "";
+   const tags = Array.isArray(product.tags) ? product.tags : [product.category];
+   for (const tag of tags) {
+      const pill = document.createElement("span");
+      pill.className = "tag-pill";
+      pill.textContent = tag;
+      tagsContainer.appendChild(pill);
+   }
+
+   // Fill the 'specs' tab
+   document.querySelector("#specWeight").textContent = product.weight ? `${product.weight} kg` : "1.2 kg";
+   if (product.dimensions) {
+      const d = product.dimensions;
+      document.querySelector("#specDimensions").textContent = `${d.width} cm × ${d.height} cm × ${d.depth} cm`;
+   } else {
+      document.querySelector("#specDimensions").textContent = "Standard Packaging";
+   }
+   document.querySelector("#specWarranty").textContent = product.warrantyInformation || "1 Year Manufacturer Warranty";
+   document.querySelector("#specShipping").textContent = product.shippingInformation || "Ships in 2–4 business days";
+   document.querySelector("#specReturn").textContent = product.returnPolicy || "30-day return policy";
+
+   renderProductReviews(product.reviews || []);
+   renderRelatedProducts(product);
+}
+
+// Customer review-cards in the 'reviews' tab
+function renderProductReviews(reviews) {
+   const list = document.querySelector("#spReviewsList");
+   list.textContent = "";
+
+   if (reviews.length === 0) {
+      const empty = document.createElement("p");
+      empty.textContent = "No customer reviews yet for this product.";
+      list.appendChild(empty);
+      return;
+   }
+
+   for (const rev of reviews) {
+      const card = document.createElement("div");
+      card.className = "review-card";
+
+      const header = document.createElement("div");
+      header.className = "review-header";
+
+      const author = document.createElement("span");
+      author.className = "review-author";
+      author.textContent = rev.reviewerName || "Verified Buyer";
+
+      const dateSpan = document.createElement("span");
+      dateSpan.className = "review-date";
+      dateSpan.textContent = rev.date ? new Date(rev.date).toLocaleDateString() : "";
+
+      header.appendChild(author);
+      header.appendChild(dateSpan);
+
+      const stars = document.createElement("div");
+      stars.className = "review-stars";
+      stars.textContent = buildStarString(rev.rating);
+
+      const comment = document.createElement("p");
+      comment.textContent = rev.comment;
+
+      card.appendChild(header);
+      card.appendChild(stars);
+      card.appendChild(comment);
+      list.appendChild(card);
+   }
+}
+
+function renderRelatedProducts(product) {
+   const grid = document.querySelector("#relatedProductsGrid"); 
+   grid.textContent = "";
+
+   // Display related products in the store (up to 4), i.e., in the same category
+
+   const related = allProducts
+      .filter((item) => item.category === product.category && item.id !== product.id)
+      .slice(0, 4);
+
+   for (const rel of related) {
+      const card = createProductCardFromTemplate(rel);
+      const li = card.querySelector(".product-card");
+      li.addEventListener("click", (e) => {
+         if (e.target.closest(".add-btn")) {
+            addItemToCart(rel, 1, "Medium", "Black");
+         } else {
+            openSingleProductView(rel.id);
+         }
+      });
+      grid.appendChild(card);
+   }
+}
+
+/* Shopping Cart View / Checkout */
+
+// Event listeners for shipping choices/destination, checkout flow
+function setupCartEvents() {
+   const shippingSelect = document.querySelector("#shippingSelect");
+   const destinationSelect = document.querySelector("#destinationSelect");
+   const checkoutBtn = document.querySelector("#checkoutBtn");
+
+   shippingSelect.addEventListener("change", updateCartSummary);
+   destinationSelect.addEventListener("change", updateCartSummary);
+
+   checkoutBtn.addEventListener("click", () => {
+      if (cart.length === 0) return;
+
+      cart = [];
+      saveCartToStorage();
+      updateHeaderCartCount();
+      renderCartView();
+      snackBarHandler("Order placed! Thank you for shopping with Polaris.");
+      showView("home");
+   });
+}
+
+// Add products to shopping cart or increment quantity (if variant is already existing)
+function addItemToCart(product, quantity, size, color) {
+   const existing = cart.find(
+      (item) => item.id === product.id && item.size === size && item.color === color
+   );
+
+   if (existing) {
+      existing.quantity += quantity;
+   } else {
+      cart.push({
+         id: product.id,
+         title: product.title,
+         price: Number(product.price),
+         thumbnail: product.thumbnail,
+         size: size,
+         color: color,
+         quantity: quantity
+      });
+   }
+
+   saveCartToStorage();
+   updateHeaderCartCount();
+   snackBarHandler(`Added ${quantity} × ${product.title} to cart`);
+}
+
+function loadCartFromStorage() {
+   const saved = localStorage.getItem(CART_STORAGE_KEY);
+   if (saved) {
+      cart = JSON.parse(saved);
+   }
+}
+
+function saveCartToStorage() {
+   localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+}
+
+function updateHeaderCartCount() {
+   let totalItems = 0;
+   for (const item of cart) {
+      totalItems += item.quantity;
+   }
+   document.querySelector("#headerCartCount").textContent = totalItems;
+}
+
+// Cart rows, disable checkout control ability once cart's empty
+function renderCartView() {
+   const emptyMsg = document.querySelector("#emptyCartMessage");
+   const tableWrapper = document.querySelector("#cartTableWrapper");
+   const listContainer = document.querySelector("#cartItemsList");
+   const shippingSelect = document.querySelector("#shippingSelect");
+   const destinationSelect = document.querySelector("#destinationSelect");
+   const checkoutBtn = document.querySelector("#checkoutBtn");
+
+   listContainer.textContent = "";
+
+   const isEmpty = cart.length === 0;
+   emptyMsg.classList.toggle("hidden", !isEmpty);
+   tableWrapper.classList.toggle("hidden", isEmpty);
+
+   shippingSelect.disabled = isEmpty;
+   destinationSelect.disabled = isEmpty;
+   checkoutBtn.disabled = isEmpty;
+
+   for (let i = 0; i < cart.length; i++) {
+      const item = cart[i];
+      const row = document.createElement("div");
+      row.className = "cart-row";
+
+      const infoDiv = document.createElement("div");
+      infoDiv.className = "cart-item-info";
+
+      const img = document.createElement("img");
+      img.className = "cart-item-thumb";
+      img.src = item.thumbnail;
+      img.alt = item.title;
+
+      const textBox = document.createElement("div");
+      const titleEl = document.createElement("p");
+      titleEl.className = "cart-item-title";
+      titleEl.textContent = item.title;
+
+      const variantEl = document.createElement("p");
+      variantEl.className = "cart-item-variant";
+      variantEl.textContent = `Color: ${item.color} | Size: ${item.size}`;
+
+      textBox.appendChild(titleEl);
+      textBox.appendChild(variantEl);
+      infoDiv.appendChild(img);
+      infoDiv.appendChild(textBox);
+
+      const priceEl = document.createElement("span");
+      priceEl.textContent = formatCurrency(item.price);
+
+      const qtyInput = document.createElement("input");
+      qtyInput.type = "number";
+      qtyInput.className = "cart-qty-input";
+      qtyInput.min = "1";
+      qtyInput.max = "99";
+      qtyInput.value = item.quantity;
+      qtyInput.addEventListener("change", () => {
+         const updatedQty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+         item.quantity = updatedQty;
+         saveCartToStorage();
+         updateHeaderCartCount();
+         renderCartView();
+      });
+
+      const subtotalEl = document.createElement("span");
+      subtotalEl.textContent = formatCurrency(item.price * item.quantity);
+
+      // Removals button
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "remove-item-btn";
+      removeBtn.textContent = "Remove";
+      removeBtn.addEventListener("click", () => {
+         cart.splice(i, 1);
+         saveCartToStorage();
+         updateHeaderCartCount();
+         renderCartView();
+         snackBarHandler(`Removed ${item.title} from cart`);
+      });
+
+      row.appendChild(infoDiv);
+      row.appendChild(priceEl);
+      row.appendChild(qtyInput);
+      row.appendChild(subtotalEl);
+      row.appendChild(removeBtn);
+      listContainer.appendChild(row);
+   }
+
+   updateCartSummary();
+}
+
+// Calculate items and display the subtotal
+function updateCartSummary() {
+   let merchandise = 0;
+   for (const item of cart) {
+      merchandise += item.price * item.quantity;
+   }
+
+   const shippingMethod = document.querySelector("#shippingSelect").value;
+   const destination = document.querySelector("#destinationSelect").value;
+
+   const shippingCost = calculateShippingCost(merchandise, shippingMethod, destination); // Shipping based on destination
+   const taxAmount = destination === "canada" ? merchandise * 0.05 : 0; // 5% Canada only tax
+   const total = merchandise + shippingCost + taxAmount;
+
+   document.querySelector("#summaryMerchandise").textContent = formatCurrency(merchandise);
+   document.querySelector("#summaryShipping").textContent = formatCurrency(shippingCost);
+   document.querySelector("#summaryTax").textContent = formatCurrency(taxAmount);
+   document.querySelector("#summaryTotal").textContent = formatCurrency(total);
+}
+
+// If cart is not filled at all, or items go beyond 500 dollars, free/no cost
+function calculateShippingCost(merchandiseTotal, method, destination) {
+   if (merchandiseTotal === 0 || merchandiseTotal > 500) {
+      return 0;
+   }
+
+   const rateTable = {
+      standard: { canada: 10, us: 15, international: 20 },
+      express: { canada: 25, us: 25, international: 30 },
+      priority: { canada: 35, us: 50, international: 50 }
+   };
+
+   return rateTable[method][destination];
+}
+
+/* Snackbar Notifications / Formatting */
+
+// Temporary notification on the bottom of screen
+function snackBarHandler(message) {
+   const bar = document.querySelector("#snackbar");
+   bar.textContent = message;
+   bar.className = "show";
+
+   if (snackbarTimer) {
+      clearTimeout(snackbarTimer);
+   }
+
+   snackbarTimer = setTimeout(() => {
+      bar.className = "";
+   }, 3500); // For 3 and a half seconds
+}
+
+function formatCurrency(value) {
+   return `$${Number(value).toFixed(2)}`;
+}
+
+function formatCategoryLabel(category) {
+   return String(category).replace(/-/g, " ");
+}
+
+function buildStarString(rating) {
+   const rounded = Math.round(Number(rating) || 0);
+   const filled = "\u2605".repeat(Math.min(5, Math.max(0, rounded)));
+   const empty = "\u2606".repeat(5 - filled.length);
+   return filled + empty;
+}
