@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>Polaris Store - e-Catalog</title>
+   <link rel="stylesheet" href="styles.css">
+   <script src="assign2.js"></script>
+</head>
+<body>
+   <header class="site-header">
+      <div class="header-inner">
+         <a href="#home" class="brand-link" data-view="home">
+            <svg class="brand-logo" viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+               <rect width="36" height="36" rx="8" fill="#1e293b"/>
+               <polygon points="18,6 22,14 30,18 22,22 18,30 14,22 6,18 14,14" fill="#38bdf8"/>
+               <circle cx="18" cy="18" r="3" fill="#ffffff"/>
+            </svg>
+            <span class="brand-name">Polaris Store</span>
+         </a>
+
+         <nav class="main-nav" aria-label="Main navigation">
+            <button type="button" class="nav-btn active" data-view="home">Home</button>
+            <button type="button" class="nav-btn" data-view="browse">Browse</button>
+            <button type="button" class="nav-btn" id="openAboutBtn">About</button>
+            <button type="button" class="nav-btn cart-nav-btn" data-view="cart">
+               Cart <span id="headerCartCount" class="cart-badge">0</span>
+            </button>
+         </nav>
+      </div>
+   </header>
+
+   <main>
+      <!-- Home View -->
+      <article id="home" class="view-section">
+         <section class="hero-banner">
+            <div class="hero-content">
+               <p class="hero-eyebrow">New Season's Items</p>
+               <h1>Your Essentials for Each Day</h1>
+               <p class="hero-subtitle">
+                  Find cosmetic products, perfumes, home decor, food and drink, and other everyday needs with clear pricing & fast shipping in Canada and across the globe.
+               </p>
+               <div class="hero-actions">
+                  <button type="button" class="primary-btn" data-view="browse">Shop Complete Catalog</button>
+                  <button type="button" class="secondary-btn" id="heroFeaturedBtn">Explore Featured</button>
+               </div>
+            </div>
+            <div class="hero-visual" aria-hidden="true">
+               <svg viewBox="0 0 420 300" class="hero-illustration">
+                  <defs>
+                     <linearGradient id="heroGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#0f172a"/>
+                        <stop offset="100%" stop-color="#1e3a8a"/>
+                     </linearGradient>
+                  </defs>
+                  <rect width="420" height="300" rx="16" fill="url(#heroGrad)"/>
+                  <circle cx="330" cy="70" r="95" fill="#38bdf8" fill-opacity="0.15"/>
+                  <circle cx="95" cy="240" r="110" fill="#60a5fa" fill-opacity="0.12"/>
+                  <rect x="55" y="55" width="140" height="190" rx="12" fill="#ffffff" fill-opacity="0.1" stroke="#93c5fd" stroke-width="1.5"/>
+                  <rect x="225" y="85" width="140" height="160" rx="12" fill="#ffffff" fill-opacity="0.14" stroke="#bae6fd" stroke-width="1.5"/>
+                  <text x="125" y="145" text-anchor="middle" fill="#f8fafc" font-size="15" font-weight="bold">Over 100 Items</text>
+                  <text x="125" y="170" text-anchor="middle" fill="#cbd5e1" font-size="12">Catalog</text>
+                  <text x="295" y="160" text-anchor="middle" fill="#f8fafc" font-size="15" font-weight="bold">Free Shipping</text>
+                  <text x="295" y="185" text-anchor="middle" fill="#bae6fd" font-size="12">Orders Above $500</text>
+               </svg>
+            </div>
+         </section>
+
+         <section class="home-departments">
+            <div class="section-heading">
+               <h2>Shop by Department</h2>
+               <button type="button" class="text-link-btn" data-view="browse">View All Products &rarr;</button>
+            </div>
+            <div id="homeCategoryGrid" class="department-grid"></div>
+         </section>
+
+         <section id="featuredSection" class="home-featured">
+            <div class="section-heading">
+               <h2>Featured Products</h2>
+               <p class="section-subtext">Top-rated picks selected from our catalog</p>
+            </div>
+            <div id="featuredGrid" class="featured-grid"></div>
+         </section>
+      </article>
+
+      <!-- Browse View -->
+      <article id="browse" class="view-section hidden">
+         <div class="browse-layout">
+            <section id="filter" class="filter-sidebar" aria-label="Product filters">
+               <div class="filter-sidebar-header">
+                  <h2>Departments &amp; Filters</h2>
+                  <button type="button" id="sidebarClearBtn" class="text-link-btn">Reset</button>
+               </div>
+
+               <!-- Accordion for name -->
+               <div class="accordion-item open">
+                  <button type="button" class="accordion-header" aria-expanded="true">
+                     <span>Product Name</span>
+                     <span class="accordion-arrow">&#9662;</span>
+                  </button>
+                  <div class="accordion-content">
+                     <label for="searchNameInput" class="sr-only">Search by product name</label>
+                     <input type="text" id="searchNameInput" class="filter-text-input" placeholder="Search title...">
+                  </div>
+               </div>
+
+               <!-- Accordion for category -->
+               <div class="accordion-item open">
+                  <button type="button" class="accordion-header" aria-expanded="true">
+                     <span>Category</span>
+                     <span class="accordion-arrow">&#9662;</span>
+                  </button>
+                  <div class="accordion-content">
+                     <ul id="categoryFilterList" class="filter-option-list"></ul>
+                  </div>
+               </div>
+
+               <!-- Accordion for rating -->
+               <div class="accordion-item open">
+                  <button type="button" class="accordion-header" aria-expanded="true">
+                     <span>Minimum Rating</span>
+                     <span class="accordion-arrow">&#9662;</span>
+                  </button>
+                  <div class="accordion-content">
+                     <ul id="ratingFilterList" class="filter-option-list">
+                        <li>
+                           <button type="button" class="filter-choice-btn" data-rating="5">&#9733;&#9733;&#9733;&#9733;&#9733; (5.0)</button>
+                        </li>
+                        <li>
+                           <button type="button" class="filter-choice-btn" data-rating="4">&#9733;&#9733;&#9733;&#9733;&#9734; (4.0 &amp; up)</button>
+                        </li>
+                        <li>
+                           <button type="button" class="filter-choice-btn" data-rating="3">&#9733;&#9733;&#9733;&#9734;&#9734; (3.0 &amp; up)</button>
+                        </li>
+                        <li>
+                           <button type="button" class="filter-choice-btn" data-rating="2">&#9733;&#9733;&#9734;&#9734;&#9734; (2.0 &amp; up)</button>
+                        </li>
+                        <li>
+                           <button type="button" class="filter-choice-btn" data-rating="1">&#9733;&#9734;&#9734;&#9734;&#9734; (1.0 &amp; up)</button>
+                        </li>
+                     </ul>
+                  </div>
+               </div>
+
+               <!-- Accordion for price -->
+               <div class="accordion-item open">
+                  <button type="button" class="accordion-header" aria-expanded="true">
+                     <span>Price Range</span>
+                     <span class="accordion-arrow">&#9662;</span>
+                  </button>
+                  <div class="accordion-content">
+                     <ul id="priceFilterList" class="filter-option-list">
+                        <li>
+                           <button type="button" class="filter-choice-btn" data-price="under-25">Under $25</button>
+                        </li>
+                        <li>
+                           <button type="button" class="filter-choice-btn" data-price="under-50">Under $50</button>
+                        </li>
+                        <li>
+                           <button type="button" class="filter-choice-btn" data-price="under-100">Under $100</button>
+                        </li>
+                        <li>
+                           <button type="button" class="filter-choice-btn" data-price="over-100">Over $100</button>
+                        </li>
+                        <li>
+                           <button type="button" class="filter-choice-btn" data-price="over-500">Over $500</button>
+                        </li>
+                     </ul>
+                  </div>
+               </div>
+            </section>
+
+            <section id="results" class="results-area">
+               <div class="results-toolbar">
+                  <div>
+                     <h1>Browse Products</h1>
+                     <p id="resultsCountText" class="results-count">Showing 0 products</p>
+                  </div>
+
+                  <div class="sort-control">
+                     <label for="sortSelect">Sort by:</label>
+                     <select id="sortSelect">
+                        <option value="name">Product Name (A–Z)</option>
+                        <option value="price">Price (Low to High)</option>
+                        <option value="category">Category (A–Z)</option>
+                     </select>
+                  </div>
+               </div>
+
+               <div id="activeFiltersBar" class="active-filters-bar hidden">
+                  <div id="activeFilterPills" class="active-filter-pills"></div>
+                  <button type="button" id="clearAllFiltersBtn" class="clear-all-btn">&times; Clear All</button>
+               </div>
+
+               <p id="loadingIndicator" class="status-message">Loading products...</p>
+               <div id="noMatchesMessage" class="empty-state hidden">
+                  <h3>No matching products found</h3>
+                  <p>Try removing filters to see more items.</p>
+                  <button type="button" id="emptyResetFiltersBtn" class="primary-btn">Clear All Filters</button>
+               </div>
+
+               <ul id="cardList"></ul>
+            </section>
+         </div>
+      </article>
+
+      <!-- Single Product View -->
+      <article id="singleproduct" class="view-section hidden">
+         <nav id="productBreadcrumb" class="breadcrumb" aria-label="Breadcrumb"></nav>
+
+         <div id="singleProductLoading" class="status-message hidden">Loading product details...</div>
+
+         <div id="singleProductContent" class="single-product-card">
+            <div class="single-product-main">
+               <div class="single-image-box">
+                  <img id="spImage" src="" alt="" title="Click to enlarge image">
+                  <span class="image-zoom-hint">Click image to view full size</span>
+               </div>
+
+               <div class="single-details-box">
+                  <div class="sp-meta-top">
+                     <span id="spStockBadge" class="stock-badge">In Stock</span>
+                     <span id="spSku" class="sp-sku">SKU: --</span>
+                  </div>
+
+                  <h1 id="spTitle" class="sp-title">Product Title</h1>
+                  <div id="spRating" class="sp-rating"></div>
+                  <p id="spPrice" class="sp-price">$0.00</p>
+                  <p id="spDescription" class="sp-description"></p>
+
+                  <div class="sp-attributes-grid">
+                     <div class="sp-attr-item">
+                        <span class="attr-label">Material / Brand</span>
+                        <span id="spMaterial" class="attr-value">--</span>
+                     </div>
+                     <div class="sp-attr-item">
+                        <label for="spSizeSelect" class="attr-label">Size</label>
+                        <select id="spSizeSelect" class="variant-select">
+                           <option value="Small">Small</option>
+                           <option value="Medium" selected>Medium</option>
+                           <option value="Large">Large</option>
+                        </select>
+                     </div>
+                     <div class="sp-attr-item">
+                        <label for="spColorSelect" class="attr-label">Color</label>
+                        <select id="spColorSelect" class="variant-select">
+                           <option value="Beige">Beige</option>
+                           <option value="Black" selected>Black</option>
+                           <option value="Blue">Blue</option>
+                        </select>
+                     </div>
+                  </div>
+
+                  <div id="spTags" class="tag-pill-list"></div>
+
+                  <div class="sp-purchase-row">
+                     <div class="qty-control">
+                        <label for="spQuantityInput">Quantity</label>
+                        <input type="number" id="spQuantityInput" min="1" max="99" value="1">
+                     </div>
+                     <button type="button" id="spAddToCartBtn" class="primary-btn add-cart-large">+ Add to Cart</button>
+                  </div>
+               </div>
+            </div>
+
+            <!-- Specs/Review Tabs -->
+            <div class="sp-tabs-section">
+               <div class="tab-buttons" role="tablist">
+                  <button type="button" class="tab-btn active" data-tab="specsTab" role="tab" aria-selected="true">Specifications</button>
+                  <button type="button" class="tab-btn" data-tab="reviewsTab" role="tab" aria-selected="false">Reviews</button>
+               </div>
+
+               <div id="specsTab" class="tab-panel">
+                  <dl class="specs-list">
+                     <div class="spec-row">
+                        <dt>Weight</dt>
+                        <dd id="specWeight">--</dd>
+                     </div>
+                     <div class="spec-row">
+                        <dt>Dimensions</dt>
+                        <dd id="specDimensions">--</dd>
+                     </div>
+                     <div class="spec-row">
+                        <dt>Warranty Information</dt>
+                        <dd id="specWarranty">--</dd>
+                     </div>
+                     <div class="spec-row">
+                        <dt>Shipping Information</dt>
+                        <dd id="specShipping">--</dd>
+                     </div>
+                     <div class="spec-row">
+                        <dt>Return Policy</dt>
+                        <dd id="specReturn">--</dd>
+                     </div>
+                  </dl>
+               </div>
+
+               <div id="reviewsTab" class="tab-panel hidden">
+                  <div id="spReviewsList" class="reviews-scroll-list"></div>
+               </div>
+            </div>
+         </div>
+
+         <section class="related-products-section">
+            <h2>Related Products</h2>
+            <div id="relatedProductsGrid" class="related-grid"></div>
+         </section>
+      </article>
+
+      <!-- Cart View -->
+      <article id="cart" class="view-section hidden">
+         <div class="cart-header">
+            <h1>Shopping Cart</h1>
+            <button type="button" class="text-link-btn" data-view="browse">&larr; Continue Shopping</button>
+         </div>
+
+         <div class="cart-layout">
+            <section class="cart-items-panel">
+               <div id="emptyCartMessage" class="empty-state hidden">
+                  <h3>Your shopping cart is empty</h3>
+                  <p>Browse our catalog to add items to your cart.</p>
+                  <button type="button" class="primary-btn" data-view="browse">Browse Products</button>
+               </div>
+
+               <div id="cartTableWrapper">
+                  <div class="cart-table-head">
+                     <span>Item</span>
+                     <span>Price</span>
+                     <span>Quantity</span>
+                     <span>Subtotal</span>
+                     <span>Action</span>
+                  </div>
+                  <div id="cartItemsList" class="cart-items-list"></div>
+               </div>
+            </section>
+
+            <aside class="cart-summary-panel">
+               <h2>Order Summary</h2>
+
+               <div class="summary-selectors">
+                  <div class="form-group">
+                     <label for="shippingSelect">Shipping Method</label>
+                     <select id="shippingSelect">
+                        <option value="standard">Standard</option>
+                        <option value="express">Express</option>
+                        <option value="priority">Priority</option>
+                     </select>
+                  </div>
+
+                  <div class="form-group">
+                     <label for="destinationSelect">Destination</label>
+                     <select id="destinationSelect">
+                        <option value="canada">Canada</option>
+                        <option value="us">United States</option>
+                        <option value="international">International</option>
+                     </select>
+                  </div>
+               </div>
+
+               <p class="shipping-note">Orders over $500 are qualifiers for free shipping.</p>
+
+               <dl class="summary-totals">
+                  <div class="summary-row">
+                     <dt>Merchandise</dt>
+                     <dd id="summaryMerchandise">$0.00</dd>
+                  </div>
+                  <div class="summary-row">
+                     <dt>Shipping</dt>
+                     <dd id="summaryShipping">$0.00</dd>
+                  </div>
+                  <div class="summary-row">
+                     <dt>Tax (5% Canada only)</dt>
+                     <dd id="summaryTax">$0.00</dd>
+                  </div>
+                  <div class="summary-row total-row">
+                     <dt>Total</dt>
+                     <dd id="summaryTotal">$0.00</dd>
+                  </div>
+               </dl>
+
+               <button type="button" id="checkoutBtn" class="primary-btn checkout-btn">Checkout</button>
+            </aside>
+         </div>
+      </article>
+   </main>
+
+   <!-- About Us -->
+   <dialog id="about" class="modal-dialog">
+      <div class="dialog-header">
+         <h2>About Polaris Store</h2>
+         <button type="button" id="closeAboutTopBtn" class="dialog-close-x" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="dialog-body">
+         <p>
+            <strong>The Polaris Store</strong> is a single page application online commerce storefront meant for browsing, inspecting, and buying products from a live catalog! Skip page reloading with Polaris.
+         </p>
+         <div class="about-info-grid">
+            <div class="about-card">
+               <h3>Tech Summary</h3>
+               <ul>
+                  <li>HTML5 &amp; Elements <code>&lt;dialog&gt;</code> &amp;</li>
+                  <li>CSS3 (Reponsive grid &amp; flexbox)</li>
+                  <li>JavaScript (DOM manipulating) &amp; Event delegation</li>
+                  <li>Fetch (API) &amp; Web storage (<code>localStorage</code>)</li>
+               </ul>
+            </div>
+            <div class="about-card">
+               <h3>Project</h3>
+               <p><strong>Devs:</strong> Vince Perrino &amp; Mike Jabour</p>
+               <p>
+                  <strong>GitHub Repo:</strong><br>
+                  <a href="https://github.com/vperr845/COMP3512-A2" target="_blank" rel="noopener noreferrer">
+                     github.com/vperr845/COMP3512-A2
+                  </a>
+               </p>
+            </div>
+         </div>
+      </div>
+      <div class="dialog-footer">
+         <button type="button" id="closeAboutBottomBtn" class="primary-btn">Close</button>
+      </div>
+   </dialog>
+
+   <!-- Dialog for Product imgs -->
+   <dialog id="imageDialog" class="modal-dialog image-modal">
+      <div class="dialog-header">
+         <h3 id="modalImageTitle">Product Preview</h3>
+         <button type="button" id="closeImageDialogBtn" class="dialog-close-x" aria-label="Close image preview">&times;</button>
+      </div>
+      <div class="image-dialog-body">
+         <img id="modalFullImage" src="" alt="">
+      </div>
+   </dialog>
+
+   <!-- Product Cards -->
+   <template id="productCardTemplate">
+      <li class="product-card">
+         <img class="product-image" src="" alt="">
+         <div class="product-footer">
+            <div class="product-info">
+               <h3 class="product-title"></h3>
+               <p class="product-category-label"></p>
+               <p class="product-price"></p>
+            </div>
+            <button type="button" class="add-btn" title="Add to Cart">+</button>
+         </div>
+      </li>
+   </template>
+
+   <!-- Popup/Snack bar -->
+   <div id="snackbar" role="status" aria-live="polite"></div>
+
+   <footer class="site-footer">
+      <div class="footer-inner">
+         <p>&copy; 2026, November. Polaris Store. Made with HTML, CSS, and JavaScript.</p>
+         <div class="footer-links">
+            <button type="button" class="footer-link-btn" data-view="home">Home</button>
+            <button type="button" class="footer-link-btn" data-view="browse">Browse</button>
+            <button type="button" class="footer-link-btn" data-view="cart">Cart</button>
+            <a href="https://github.com/vperr845/COMP3512-A2" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+         </div>
+      </div>
+   </footer>
+</body>
+</html>
