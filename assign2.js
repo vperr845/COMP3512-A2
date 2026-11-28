@@ -2,7 +2,7 @@
  * @file assign2.js
  * @description Client's logic for the Polaris Store - this handles fetching 
  *              for catalog, caching for local Storage, filtering/sorting for
- *              browse, single product view, and user cart total calculations.
+ *              browse, single product view, user cart total calculations, and more.
  * @author Mike Jabour, Vince Perrino
  */
 
